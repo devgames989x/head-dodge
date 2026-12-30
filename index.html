@@ -11,7 +11,7 @@ let state='menu',px=0,py=0,tx=0,ty=0,n=0,z=1,wall,msg='',cam='off',det,base,last
 const M=document.getElementById('m');let save={lv:1,max:1,coins:0,own:[0],th:0,snd:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem('hd')||'{}'))}catch(e){}
 function store(){try{localStorage.setItem('hd',JSON.stringify(save))}catch(e){}}
-let TOTAL=6,got=0;const walls=L=>50+(L-1)*25,speed=L=>Math.min(1.7,.8+(L-1)*.015);
+let TOTAL=6,got=0;const walls=L=>50+(L-1)*25,speed=L=>Math.min(2.2,1.2+(L-1)*.02);
 const TH=[['Old Temple',0,0,0],['Ice Cave',1,1,0],['Lava River',2,0,1],['Deep Jungle',3,2,0],['Galaxy',4,3,1]];
 function pick(i){const L=save.lv;let t=Math.random()<.5?-1:1;if(Math.random()<.4)t=Math.random()<.5?0:2;if(L==1){if(i<2)t=i?1:-1;if(i==2)t=0;if(i==3)t=2}return{t,move:L>=11&&Math.abs(t)==1&&Math.random()<Math.min(.8,L/60)}}
 function newWall(){wall=n?nxt:pick(0);nxt=pick(n+1);z=1}
@@ -59,6 +59,7 @@ float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),
 float fb(vec2 p){return .55*nz(p)+.3*nz(p*2.7)+.15*nz(p*7.3);}
 vec3 stone(vec2 u,vec3 col){u.x+=step(1.,mod(u.y,2.))*.5;vec2 f=fract(u),i=floor(u);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))+(fb(u*6.)-.5)*.07;
 float bev=smoothstep(.015,.1,e);return col*(.55+.75*fb(u*4.+h(i)*9.))*(.8+.35*h(i))*(.3+.7*bev)*(1.+.25*smoothstep(.85,.98,f.y)*bev);}
+float hg(vec2 u){u.x+=step(1.,mod(u.y,2.))*.5;vec2 f=fract(u);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))+(fb(u*6.)-.5)*.09;return smoothstep(.01,.14,e)+.5*fb(u*5.)+.2*nz(u*23.);}
 vec4 surf(vec2 u,vec3 base,float fl){
 if(Th<.5){vec3 c=stone(u,base);c=mix(c,c*vec3(.55,.8,.35),smoothstep(.55,.75,fb(u*.9+3.)));return vec4(c,0);}
 if(Th<1.5){float k=abs(fb(u*1.7)-.5),k2=abs(fb(u*3.9+7.)-.5);vec3 c=mix(vec3(.12,.38,.65),vec3(.7,.9,1.),fb(u*1.2));c+=smoothstep(.035,0.,k)*.6+smoothstep(.02,0.,k2)*.35;
@@ -73,7 +74,8 @@ vec2 p=u*9.,id=floor(p);c+=step(.9,h(id))*smoothstep(.22,0.,length(fract(p)-.5))
 vec2 e=abs(fract(u)-.5);c+=vec3(.9,.2,1.)*smoothstep(.47,.5,max(e.x,e.y))*.8;return vec4(c,.85);}
 vec4 wall(vec3 o,vec3 d,vec4 r,float z){if(z<.02)return vec4(0);vec3 q=o+d*(z/d.z);if(abs(q.x)>1.||abs(q.y)>1.5)return vec4(0);
 vec2 m=(r.xz+r.yw)*.5,hs=(r.yw-r.xz)*.5,k=abs(q.xy-m)-hs;float e=max(k.x,k.y),fog=exp(-z*.09);
-if(e<0.){vec2 u=(q.xy-r.xz)/(hs*2.);if(r.y-r.x>1.5)u=vec2(fract(u.x*3.),(floor(u.x*3.)+u.y)/3.);vec3 c=texture2D(F,u).rgb*(1.1-.35*dot(u-.5,u-.5));if(Mo==1.)c=c.bgr;else if(Mo==2.)c=c.grb;else if(Mo==3.)c=c.brg;c*=1.*(.85+.3*fb(q.xy*14.));return vec4(c*(.35+.75*fog),1);}
+if(e<0.){vec2 u=(q.xy-r.xz)/(hs*2.);if(r.y-r.x>1.5)u=vec2(fract(u.x*3.),(floor(u.x*3.)+u.y)/3.);vec3 tc=texture2D(F,u).rgb;vec2 px1=vec2(.012,.004);float gx=texture2D(F,u+vec2(px1.x,0)).r-texture2D(F,u-vec2(px1.x,0)).r,gy=texture2D(F,u+vec2(0,px1.y)).r-texture2D(F,u-vec2(0,px1.y)).r;
+tc*=clamp(1.+(gx+gy)*1.3,.4,1.8)*(.65+.7*fb(q.xy*7.))*(1.-.45*smoothstep(.06,0.,abs(fb(q.xy*3.+5.)-.5)));vec3 c=tc*(1.1-.35*dot(u-.5,u-.5));if(Mo==1.)c=c.bgr;else if(Mo==2.)c=c.grb;else if(Mo==3.)c=c.brg;c*=1.*(.85+.3*fb(q.xy*14.));return vec4(c*(.35+.75*fog),1);}
 vec2 gm=vec2(0),gs=vec2(1.,1.5);if(r.y-r.x>1.5){if(r.z<-1.){gm=vec2(0,(r.w+1.5)*.5);gs=vec2(1.,(1.5-r.w)*.5);}else{gm=vec2(0,(r.z-1.5)*.5);gs=vec2(1.,(r.z+1.5)*.5);}}else{float l=r.x+1.,rt=1.-r.y;if(rt>l){gm.x=(r.y+1.)*.5;gs.x=rt*.5;}else{gm.x=(r.x-1.)*.5;gs.x=l*.5;}}
 vec2 j=abs(q.xy-gm)-gs+.06;float b=abs(max(j.x,j.y));float glow=smoothstep(.035,.015,b)+.35*exp(-b*22.);
 return vec4(vec3(.25,.95,1.),clamp(glow,0.,1.));}
@@ -81,14 +83,19 @@ void main(){vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;uv.y=-uv.y+.03;vec3 o=vec3(P.x*.6
 float tx=((d.x>0.?1.:-1.)-o.x)/d.x,ty=((d.y>0.?1.5:-1.5)-o.y)/d.y,t=min(abs(tx),abs(ty));vec3 q=o+d*t;float z=q.z+T;vec3 c;
 vec4 sf;if(abs(tx)<abs(ty))sf=surf(vec2(z*1.1+sign(d.x)*.3,q.y*1.9),vec3(.5,.36,.19),0.);else sf=surf(vec2(z*1.4,q.x*1.6+d.y),d.y>0.?vec3(.4,.31,.15):vec3(.27,.2,.12),step(0.,d.y));
 c=sf.rgb;
+if(Th<.5||(Th>2.5&&Th<3.5)){bool side=abs(tx)<abs(ty);vec2 su=side?vec2(z*1.1+sign(d.x)*.3,q.y*1.9):vec2(z*1.4,q.x*1.6+d.y);
+float zl=mod(z-T+1.5,3.)-1.5;vec2 ld=normalize(vec2(-zl,side?-.25-q.y:(q.x>0.?.97:-.97)-q.x)+1e-4);float h0=hg(su);
+vec2 nr=vec2(h0-hg(su+vec2(.035,0)),h0-hg(su+vec2(0,.035)));c*=clamp(1.+dot(nr,ld)*2.6,.35,2.2)*(.75+.25*min(h0,1.));
+if(!side&&d.y>0.)c+=vec3(1.,.6,.25)*pow(fb(su*2.3),3.)*.5/(1.+4.*zl*zl);}
+float ao=min(1.-abs(q.x)+abs(abs(tx)<abs(ty)?1.:0.),1.5-abs(q.y)+(abs(tx)<abs(ty)?0.:1.));c*=.45+.55*smoothstep(0.,.45,ao);
 float lz=mod(z+1.5,3.)-1.5,fl=.85+.15*nz(vec2(T*7.,floor((z+1.5)/3.)));float li=0.,gw=0.;
 for(int i=0;i<2;i++){float sx=i==0?-.97:.97;vec3 lp=vec3(q.x-sx,q.y+.25,lz);li+=fl/(1.+3.5*dot(lp,lp));}
-for(int i=0;i<10;i++){float wz=float(i)*3.+3.-mod(T,3.);for(int k=0;k<2;k++){vec3 l=vec3(k==0?-.93:.93,-.25,wz)-o;float s=max(dot(l,d),0.);if(s<t+.1){vec3 v=l-d*s;gw+=fl*(.0035/(dot(v,v)+.003))*exp(-wz*.06);}}}
+for(int i=0;i<10;i++){float wz=float(i)*3.+3.-mod(T,3.);for(int k=0;k<2;k++){vec3 l=vec3(k==0?-.93:.93,-.25,wz)-o;float s=max(dot(l,d),0.);if(s<t+.1){vec3 v=l-d*s;v.y*=v.y<0.?.38:1.3;v.x+=.018*sin(T*9.+v.y*30.+float(i));gw+=fl*(.0035/(dot(v,v)+.003))*exp(-wz*.06);}}}
 c=mix(c*(.45+2.2*li*vec3(1.,.72,.4)),c*(1.+.4*li),sf.a);c*=exp(-t*.075);c+=vec3(1.,.65,.25)*gw;
 vec4 w=wall(o,d,B,Db);c=mix(c,w.rgb,w.a);w=wall(o,d,A,Da);c=mix(c,w.rgb,w.a);
 if(Df>.05){vec3 f=o+d*(Df/d.z);bool band=Df/d.z<t+.05&&abs(f.x)<1.&&f.y<-.75&&f.y>-1.3,post=Df/d.z<t+.05&&abs(f.x)<1.&&abs(f.x)>.9;
 if(band||post)c=vec3(mod(floor(f.x*7.)+floor(f.y*7.),2.));else if(q.y>1.49&&abs(q.z-Df)<.3)c=vec3(mod(floor(q.x*6.)+floor(q.z*6.),2.));}
-c*=1.-.35*dot(uv,uv);gl_FragColor=vec4(pow(c,vec3(.92)),1);}`;
+c*=1.-.35*dot(uv,uv);c=c*(1.+c*.35)/(1.+c*.55);c=mix(c,c*c*(3.-2.*c),.35);c+=(h(floor(gl_FragCoord.xy)+fract(Tm)*61.)-.5)*.035;gl_FragColor=vec4(c,1);}`;
 function sh(t,src){const s=G.createShader(t);G.shaderSource(s,src);G.compileShader(s);if(!G.getShaderParameter(s,G.COMPILE_STATUS))throw G.getShaderInfoLog(s);return s}
 const pr=G.createProgram();G.attachShader(pr,sh(G.VERTEX_SHADER,VS));G.attachShader(pr,sh(G.FRAGMENT_SHADER,FS));G.linkProgram(pr);G.useProgram(pr);
 G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);G.enableVertexAttribArray(0);G.vertexAttribPointer(0,2,G.FLOAT,false,0,0);
@@ -135,9 +142,9 @@ function burst(){for(let i=0;i<16;i++)fx.push({x:W/2,y:H*.55,a:(Math.random()-.5
 function sparks(dt){fx=fx.filter(p=>(p.l-=dt*1.4)>0);for(const p of fx){p.x+=p.a*dt;p.y+=p.b*dt;p.b+=900*dt;g.globalAlpha=p.l;gold(p.x,p.y,11,p.l*9)}g.globalAlpha=1}
 function text(s,y,sz,col){g.font=`900 ${Math.min(sz,W/12)}px sans-serif`;g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000b';g.lineJoin='round';g.strokeText(s,W/2,y);g.fillStyle=col||'#fff';g.fillText(s,W/2,y)}
 const X=document.getElementById('x');X.onclick=e=>{e.stopPropagation();home()};
-function loop(t){X.style.display=state=='play'?'block':'none';if(state!='play')dist+=Math.min(50,t-last)/1000*1.2;const dt=Math.min(50,t-last)/1000;last=t;track(t);px+=(tx-px)*Math.min(1,dt*14);py+=(ty-py)*Math.min(1,dt*14);
+function loop(t){X.style.display=state=='play'?'block':'none';if(state!='play')dist+=Math.min(50,t-last)/1000*1.2;const dt=Math.min(50,t-last)/1000;last=t;track(t);px+=(tx-px)*Math.min(1,dt*18);py+=(ty-py)*Math.min(1,dt*18);
  g.clearRect(0,0,W,H);
- if(state=='play'){const sp=Math.min(2,speed(save.lv)*(1+.25*n/TOTAL));z-=dt*sp;dist+=dt*sp*9;
+ if(state=='play'){const sp=Math.min(2.5,speed(save.lv)*(1+.25*n/TOTAL));z-=dt*sp;dist+=dt*sp*9;
   if(z<=0){if(n>=TOTAL){beep(1200,.5,'square');end(true)}else{const hit=wall.t==0?py<.5:wall.t==2?py>-.5:Math.abs(px-cx())<.6;
     if(hit){beep(160,.4,'sawtooth');if(navigator.vibrate)navigator.vibrate(200);end(false)}else{const c=Math.floor(100*(n+1)/TOTAL)-Math.floor(100*n/TOTAL);got+=c;save.coins+=c;store();beep(900,.12,'triangle');burst();setTimeout(()=>beep(1800,.15,'sine'),60);n++;if(n<TOTAL)newWall();else z=1}}}
   if(state=='play'){coin(t);text('LEVEL '+save.lv+' / 100',H*.08,28,'#ffd23f');text('Coins: '+save.coins,H*.08+32,18);
