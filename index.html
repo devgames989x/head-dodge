@@ -11,7 +11,7 @@ let state='menu',px=0,py=0,tx=0,ty=0,n=0,z=1,wall,msg='',cam='off',det,base,last
 const M=document.getElementById('m');let save={lv:1,max:1,coins:0,own:[0],th:0,snd:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem('hd')||'{}'))}catch(e){}
 function store(){try{localStorage.setItem('hd',JSON.stringify(save))}catch(e){}}
-let TOTAL=6,got=0;const walls=L=>6+Math.floor(L/4),speed=L=>Math.min(1.7,.7+L*.011);
+let TOTAL=6,got=0;const walls=L=>50+(L-1)*25,speed=L=>Math.min(1.7,.8+(L-1)*.015);
 const TH=[['Old Temple',0,0,0],['Ice Cave',1,1,0],['Lava River',2,0,1],['Deep Jungle',3,2,0],['Galaxy',4,3,1]];
 function pick(i){const L=save.lv;let t=Math.random()<.5?-1:1;if(Math.random()<.4)t=Math.random()<.5?0:2;if(L==1){if(i<2)t=i?1:-1;if(i==2)t=0;if(i==3)t=2}return{t,move:L>=11&&Math.abs(t)==1&&Math.random()<Math.min(.8,L/60)}}
 function newWall(){wall=n?nxt:pick(0);nxt=pick(n+1);z=1}
@@ -137,7 +137,7 @@ function text(s,y,sz,col){g.font=`900 ${Math.min(sz,W/12)}px sans-serif`;g.textA
 const X=document.getElementById('x');X.onclick=e=>{e.stopPropagation();home()};
 function loop(t){X.style.display=state=='play'?'block':'none';if(state!='play')dist+=Math.min(50,t-last)/1000*1.2;const dt=Math.min(50,t-last)/1000;last=t;track(t);px+=(tx-px)*Math.min(1,dt*14);py+=(ty-py)*Math.min(1,dt*14);
  g.clearRect(0,0,W,H);
- if(state=='play'){const sp=speed(save.lv);z-=dt*sp;dist+=dt*sp*9;
+ if(state=='play'){const sp=Math.min(2,speed(save.lv)*(1+.25*n/TOTAL));z-=dt*sp;dist+=dt*sp*9;
   if(z<=0){if(n>=TOTAL){beep(1200,.5,'square');end(true)}else{const hit=wall.t==0?py<.5:wall.t==2?py>-.5:Math.abs(px-cx())<.6;
     if(hit){beep(160,.4,'sawtooth');if(navigator.vibrate)navigator.vibrate(200);end(false)}else{const c=Math.floor(100*(n+1)/TOTAL)-Math.floor(100*n/TOTAL);got+=c;save.coins+=c;store();beep(900,.12,'triangle');burst();setTimeout(()=>beep(1800,.15,'sine'),60);n++;if(n<TOTAL)newWall();else z=1}}}
   if(state=='play'){coin(t);text('LEVEL '+save.lv+' / 100',H*.08,28,'#ffd23f');text('Coins: '+save.coins,H*.08+32,18);
