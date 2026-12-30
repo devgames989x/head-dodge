@@ -1,10 +1,12 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Head Dodge</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0d1a"><title>Head Dodge</title>
 <style>html,body{margin:0;height:100%;background:#0b0d1a;overflow:hidden;touch-action:none;font-family:sans-serif}canvas{display:block;position:fixed;inset:0;width:100%;height:100%}video{display:none}</style></head><body>
 <canvas id="gl"></canvas><canvas id="c"></canvas><style>#m{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;background:#0008;text-align:center;overflow:auto}
 #m h1{margin:0;color:#ffd23f;font-size:34px}#m button{width:240px;padding:12px;border:0;border-radius:12px;font-size:17px;font-weight:700;background:#3ff0d0;color:#062}#m button.s{background:#fff2;color:#fff}#m .row{display:flex;gap:8px}#m .row button{width:75px}#m{justify-content:safe center;padding:12px 0;box-sizing:border-box}.grid{display:grid;grid-template-columns:150px 150px;gap:10px}.card{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}.card img{width:130px;height:170px;border-radius:10px}#m .card button{width:140px;padding:7px;font-size:13px}#x{position:fixed;top:10px;left:10px;z-index:1;display:none;padding:8px 12px;border:0;border-radius:10px;background:#0009;color:#fff;font-weight:700}</style><button id="x">✕ Exit</button><div id="m"></div><video id="v" playsinline muted></video>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),v=document.getElementById('v');let W,H;
-function size(){W=c.width=innerWidth;H=c.height=innerHeight;const k=Math.min(devicePixelRatio||1,1.5),q=document.getElementById('gl');q.width=W*k;q.height=H*k}onresize=size;size();
+function size(){W=innerWidth;H=innerHeight;let hd=true;try{hd=JSON.parse(localStorage.getItem('hd')||'{}').hd!==false}catch(e){}
+const k=Math.min(devicePixelRatio||1,hd?2:1);c.width=W*k;c.height=H*k;g.setTransform(k,0,0,k,0,0);const q=document.getElementById('gl');q.width=W*k;q.height=H*k}
+onresize=()=>size();size();
 let state='menu',px=0,py=0,tx=0,ty=0,n=0,z=1,wall,msg='',cam='off',det,base,last=0;
 const M=document.getElementById('m');let save={lv:1,max:1,coins:0,own:[0],th:0,snd:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem('hd')||'{}'))}catch(e){}
@@ -25,11 +27,15 @@ function preview(i){const o=save.th;save.th=i;M.innerHTML='';M.style.background=
 function quit(){state='menu';show('Thanks for playing!','Your progress is saved. You can close this tab now.',[btn('Play again',home)])}
 function home(){state='menu';const row=document.createElement('div');row.className='row';const go=d=>()=>{save.lv=Math.max(1,Math.min(save.max,save.lv+d));store();home()};
  row.append(btn('−10',go(-10),'s'),btn('−1',go(-1),'s'),btn('+1',go(1),'s'));
- show('HEAD DODGE','Coins: '+save.coins+'  |  Level '+save.lv+' / 100 (unlocked: '+save.max+')',[btn('▶ PLAY',play),row,btn('Wallpapers',()=>shop(),'s'),btn('Sound: '+(save.snd?'ON':'OFF'),()=>{save.snd=!save.snd;store();home()},'s'),btn('Turn on camera',camera,'s'),btn('Exit',quit,'s'),btn('How to play',()=>show('How to play','Move your head or finger left, right, up and down. Dodge the walls and cross the finish line.',[btn('Back',home)]),'s')])}
+ show('HEAD DODGE','Coins: '+save.coins+'  |  Level '+save.lv+' / 100 (unlocked: '+save.max+')',[btn('▶ PLAY',play),...(isApp()?[]:[btn('⬇ Download App',install)]),row,btn('Wallpapers',()=>shop(),'s'),btn('Sound: '+(save.snd?'ON':'OFF'),()=>{save.snd=!save.snd;store();home()},'s'),btn('Turn on camera',camera,'s'),btn('Exit',quit,'s'),btn('HD graphics: '+(save.hd!==false?'ON':'OFF'),()=>{save.hd=save.hd===false;store();size();home()},'s'),btn('How to play',()=>show('How to play','Move your head or finger left, right, up and down. Dodge the walls and cross the finish line.',[btn('Back',home)]),'s')])}
 function shop(msg){M.innerHTML='';M.style.display='flex';M.style.background='#000d';const h=document.createElement('h1');h.textContent='Wallpapers';const p=document.createElement('div');p.textContent=(msg||'Each new wallpaper costs 1000 coins')+'  |  Coins: '+save.coins;
  const gr=document.createElement('div');gr.className='grid';TH.forEach((t,i)=>gr.append(card(i)));M.append(h,p,gr,btn('Back',home))}
 function end(win){state='over';const L=save.lv;if(win&&L<100){save.lv=L+1;save.max=Math.max(save.max,L+1)}store();
  show(win?(L==100?'You beat all 100 levels!':'Level '+L+' complete!'):'Crash!','Coins this match: '+got+'  |  Total: '+save.coins,[btn(win?(L<100?'Next level':'Play again'):'Try again',play),btn('Menu',home,'s')])}
+let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const isApp=()=>matchMedia('(display-mode: standalone)').matches;
+async function install(){if(ip){ip.prompt();await ip.userChoice;ip=null}else show('Install the app','Open this page in Chrome, tap the ⋮ menu, then tap "Add to Home screen" or "Install app".',[btn('Back',home)])}
 async function camera(){if(cam!='off')return;cam='loading';try{
  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});v.srcObject=s;await v.play();
  const u='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -104,21 +110,40 @@ let dist=0,nxt;
 function rect(w,m){return w.t==0?[-1,1,-1.5,.05]:w.t==2?[-1,1,-.05,1.5]:[m-.5,m+.5,-1.5,1.5]}
 function render(){const q=G.canvas;G.viewport(0,0,q.width,q.height);G.uniform2f(U.R,q.width,q.height);G.uniform2f(U.P,px,py);G.uniform1f(U.T,dist);
  const on=state=='play'&&n<TOTAL;const th=TH[save.th];G.uniform1f(U.Th,th[1]);G.uniform1f(U.Tm,(performance.now()/1000)%600);G.uniform1f(U.Mo,th[2]);G.uniform1f(U.Df,state=='play'&&n>=TOTAL-1?(z+(n<TOTAL?1:0))*9:0);G.uniform4fv(U.A,on?rect(wall,cx()):[0,0,0,0]);G.uniform1f(U.Da,on?z*9:0);G.uniform4fv(U.B,on&&n<TOTAL-1?rect(nxt,nxt.t*.5):[0,0,0,0]);G.uniform1f(U.Db,on&&n<TOTAL-1?z*9+9:0);G.drawArrays(G.TRIANGLES,0,3)}
-let ac;function beep(f,d,ty){if(!save.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),q=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/3,ac.currentTime+d);q.gain.setValueAtTime(.15,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(q).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function coin(t){if(n>=TOTAL||z<.05||z>1)return;const Z=z*9,X=wall.t&&wall.t!=2?-cx():0,Y=wall.t==0?.7:wall.t==2?-.7:0;
- const x=W/2+H*((X-px*.62)/Z+px*.06)/1.5,y=H/2+H*(((Y-py*.55)/Z+py*.06)/1.5-.03),R=Math.min(H*.05,H*.1/Z),w=Math.abs(Math.cos(t/150))*R+2;
- g.beginPath();g.ellipse(x,y,w,R,0,0,7);g.fillStyle='#ffd23f';g.fill();g.lineWidth=R*.18;g.strokeStyle='#b87a00';g.stroke()}
+let ac;let mt=0,step=0;
+function note(f,at,d,ty,v){const o=ac.createOscillator(),q=ac.createGain();o.type=ty;o.frequency.value=f;q.gain.setValueAtTime(.0001,at);q.gain.exponentialRampToValueAtTime(v,at+.02);q.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(q).connect(ac.destination);o.start(at);o.stop(at+d)}
+function kick(at){const o=ac.createOscillator(),q=ac.createGain();o.frequency.setValueAtTime(130,at);o.frequency.exponentialRampToValueAtTime(40,at+.15);q.gain.setValueAtTime(.22,at);q.gain.exponentialRampToValueAtTime(.001,at+.18);o.connect(q).connect(ac.destination);o.start(at);o.stop(at+.2)}
+function music(){if(!ac||!save.snd||document.hidden){mt=0;return}const b=state=='play'?.15:.22;if(mt<ac.currentTime)mt=ac.currentTime+.05;
+ while(mt<ac.currentTime+.3){const root=[110,87.3,130.8,98][(step>>4)%4],arp=[2,3,4,6,4,3,4,3];
+  if(step%2==0)note(root*arp[(step>>1)%8]*(step%32>15?1.0:1),mt,b*3,'triangle',.045);
+  if(step%4==0){note(root/2,mt,b*3.5,'sine',.12);if(state=='play')kick(mt)}
+  if(step%16==0){note(root*2,mt,b*16,'sine',.03);note(root*3,mt,b*16,'sine',.022)}
+  if(state=='play'&&step%4==2)note(6000,mt,.03,'square',.008);step++;mt+=b}}
+setInterval(music,80);
+function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+addEventListener('pointerdown',wake);addEventListener('click',wake);
+function beep(f,d,ty){if(!save.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),q=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/3,ac.currentTime+d);q.gain.setValueAtTime(.15,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(q).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+let fx=[];
+function gold(x,y,R,t){const w=Math.max(.12,Math.abs(Math.cos(t)));g.save();g.translate(x,y);g.shadowColor='#ffcc33';g.shadowBlur=R*.9;
+ g.fillStyle='#8a5200';g.beginPath();g.ellipse(R*.14*(1-w),0,R*w,R,0,0,7);g.fill();g.shadowBlur=0;g.scale(w,1);
+ let q=g.createLinearGradient(-R,-R,R,R);q.addColorStop(0,'#fff6b0');q.addColorStop(.45,'#ffc61a');q.addColorStop(1,'#b36b00');g.fillStyle=q;g.beginPath();g.arc(0,0,R,0,7);g.fill();
+ g.lineWidth=R*.1;g.strokeStyle='#fff0a0';g.beginPath();g.arc(0,0,R*.76,0,7);g.stroke();
+ g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?R*.24:R*.55;g.lineTo(Math.cos(a)*d,Math.sin(a)*d)}g.closePath();g.fillStyle='#fff3a6';g.fill();g.strokeStyle='#a86400';g.lineWidth=R*.05;g.stroke();g.restore()}
+function coin(t){if(n>=TOTAL)return;const X=wall.t&&wall.t!=2?-cx():0,Y=wall.t==0?.7:wall.t==2?-.7:0;
+ for(let i=2;i>=0;i--){const d=z+i*.09;if(d<.05||d>1.05)continue;const Z=d*9,x=W/2+H*((X-px*.62)/Z+px*.06)/1.5,y=H/2+H*(((Y-py*.55)/Z+py*.06)/1.5-.03);gold(x,y,Math.min(H*.045,H*.1/Z),t/220+i)}}
+function burst(){for(let i=0;i<16;i++)fx.push({x:W/2,y:H*.55,a:(Math.random()-.5)*600,b:-Math.random()*500,l:1})}
+function sparks(dt){fx=fx.filter(p=>(p.l-=dt*1.4)>0);for(const p of fx){p.x+=p.a*dt;p.y+=p.b*dt;p.b+=900*dt;g.globalAlpha=p.l;gold(p.x,p.y,11,p.l*9)}g.globalAlpha=1}
 function text(s,y,sz,col){g.font=`900 ${Math.min(sz,W/12)}px sans-serif`;g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000b';g.lineJoin='round';g.strokeText(s,W/2,y);g.fillStyle=col||'#fff';g.fillText(s,W/2,y)}
 const X=document.getElementById('x');X.onclick=e=>{e.stopPropagation();home()};
 function loop(t){X.style.display=state=='play'?'block':'none';if(state!='play')dist+=Math.min(50,t-last)/1000*1.2;const dt=Math.min(50,t-last)/1000;last=t;track(t);px+=(tx-px)*Math.min(1,dt*14);py+=(ty-py)*Math.min(1,dt*14);
  g.clearRect(0,0,W,H);
  if(state=='play'){const sp=speed(save.lv);z-=dt*sp;dist+=dt*sp*9;
   if(z<=0){if(n>=TOTAL){beep(1200,.5,'square');end(true)}else{const hit=wall.t==0?py<.5:wall.t==2?py>-.5:Math.abs(px-cx())<.6;
-    if(hit){beep(160,.4,'sawtooth');if(navigator.vibrate)navigator.vibrate(200);end(false)}else{const c=Math.floor(100*(n+1)/TOTAL)-Math.floor(100*n/TOTAL);got+=c;save.coins+=c;store();beep(900,.12,'triangle');n++;if(n<TOTAL)newWall();else z=1}}}
+    if(hit){beep(160,.4,'sawtooth');if(navigator.vibrate)navigator.vibrate(200);end(false)}else{const c=Math.floor(100*(n+1)/TOTAL)-Math.floor(100*n/TOTAL);got+=c;save.coins+=c;store();beep(900,.12,'triangle');burst();setTimeout(()=>beep(1800,.15,'sine'),60);n++;if(n<TOTAL)newWall();else z=1}}}
   if(state=='play'){coin(t);text('LEVEL '+save.lv+' / 100',H*.08,28,'#ffd23f');text('Coins: '+save.coins,H*.08+32,18);
    if(save.lv==1&&n<4)text(wall.t==0?'DUCK DOWN ↓':wall.t==2?'GO UP ↑':wall.t<0?'GO RIGHT →':'← GO LEFT',H*.8,30,'#ffd23f');
    text(n<TOTAL?'WALL '+(n+1)+' / '+TOTAL:'FINISH LINE!',H*.89,18);g.fillStyle='#333';g.fillRect(W*.2,H*.91,W*.6,6);g.fillStyle='#3ff0d0';g.fillRect(W*.2,H*.91,W*.6*n/TOTAL,6)}}
- text(cam=='on'?'Camera ON: play with your head':cam=='loading'?'Loading camera...':cam=='fail'?'No camera: play with your finger':'',H*.96,14,'#aaa');
+ sparks(dt);text(cam=='on'?'Camera ON: play with your head':cam=='loading'?'Loading camera...':cam=='fail'?'No camera: play with your finger':'',H*.96,14,'#aaa');
  render();requestAnimationFrame(loop)}
 home();requestAnimationFrame(loop);
 </script></body></html>
